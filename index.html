@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suket Daya Tampung - SDN Kapuk 01</title>
+  <link rel="icon" type="image/png" href="logo-sdnkapuk01.png" />
+  <script src="./session-guard.js"></script>
+  <script>
+    PortalGuard.init('suket-daya-tampung');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background-color: #ffffff; font-family: system-ui, -apple-system, sans-serif; }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+    .guard-msg {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; text-align: center; padding: 24px; color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container" style="width:100%; height:100%;"></div>
+
+  <script>
+    const PORTAL_URL = 'https://sdnkapuk01.github.io/hebat/';
+    const MODULE_KEY = 'suket-daya-tampung';
+    // Ganti URL di bawah ini dengan URL Web App GAS setelah Anda melakukan Deploy aplikasi Suket Daya Tampung
+    const GAS_APP_URL = 'https://script.google.com/macros/s/AKfycbwPvwkookTi-jfSnlY3aAvjoZE3tiavI2hEqfWmIWiDe76sCLPTnfcaIvOZtq62Gz8/exec';
+
+    (function initSecureIframe() {
+      const container = document.getElementById('app-container');
+
+      try {
+        const raw = localStorage.getItem('sdnkapuk01_portal_session_v1');
+        if (!raw) {
+          window.location.replace(PORTAL_URL);
+          return;
+        }
+
+        const session = JSON.parse(raw);
+        if (!session || !session.token || Date.now() > session.expiresAt) {
+          localStorage.removeItem('sdnkapuk01_portal_session_v1');
+          window.location.replace(PORTAL_URL);
+          return;
+        }
+
+        const allowed = Array.isArray(session.allowedModules) ? session.allowedModules : ['ALL'];
+        const hasAccess = session.role === 'admin' || allowed.includes('ALL') || allowed.includes('kesiswaan') || allowed.includes(MODULE_KEY);
+
+        if (!hasAccess) {
+          container.innerHTML = `
+            <div class="guard-msg">
+              <div>
+                <h2 style="margin-bottom:8px;">Akses Modul Dibatasi</h2>
+                <p style="color:#64748b; margin-bottom:16px;">Akun Anda tidak memiliki izin membuka modul <strong>${MODULE_KEY}</strong>.</p>
+                <a href="${PORTAL_URL}" style="padding:10px 18px; background:#0f172a; color:#fff; border-radius:10px; text-decoration:none; font-size:14px;">Kembali ke Portal Utama</a>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const targetUrl = new URL(GAS_APP_URL);
+        targetUrl.searchParams.set('token', session.token);
+        targetUrl.searchParams.set('role', session.role);
+        targetUrl.searchParams.set('user', session.username);
+        targetUrl.searchParams.set('nama', session.nama);
+
+        container.innerHTML = `
+          <iframe
+            src="${targetUrl.toString()}"
+            title="Suket Daya Tampung - SDN Kapuk 01"
+            allow="clipboard-read; clipboard-write"
+            loading="eager"
+          ></iframe>`;
+      } catch (e) {
+        window.location.replace(PORTAL_URL);
+      }
+    })();
+  </script>
+</body>
+</html>
